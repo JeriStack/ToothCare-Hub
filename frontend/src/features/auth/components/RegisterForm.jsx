@@ -37,10 +37,22 @@ const DEFAULT_LEGAL_VERSIONS = { terms: '1.0', privacy: '1.0' };
 // (e.g., viewing Terms of Service / Privacy Policy and returning). Never written to browser storage.
 let ephemeralSensitiveDraft = null;
 let activeDraftId = null;
+let draftIdSeq = 0;
 
 function ensureDraftId() {
   if (!activeDraftId) {
-    activeDraftId = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    const webCrypto = typeof globalThis !== 'undefined' ? globalThis.crypto : undefined;
+    if (webCrypto && typeof webCrypto.randomUUID === 'function') {
+      activeDraftId = webCrypto.randomUUID();
+    } else if (webCrypto && typeof webCrypto.getRandomValues === 'function') {
+      const bytes = new Uint8Array(12);
+      webCrypto.getRandomValues(bytes);
+      const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+      activeDraftId = `${Date.now()}-${hex}`;
+    } else {
+      draftIdSeq += 1;
+      activeDraftId = `${Date.now()}-${draftIdSeq}`;
+    }
   }
   return activeDraftId;
 }

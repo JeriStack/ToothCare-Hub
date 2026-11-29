@@ -7,11 +7,23 @@ const TYPING_INBOUND_TTL_MS = 4000;
 const TYPING_OUTBOUND_THROTTLE_MS = 2200;
 const PRESENCE_REFRESH_MS = 45000;
 
+let clientMessageSeq = 0;
+
 function generateClientMessageId() {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID();
+  const webCrypto = typeof globalThis !== 'undefined' ? globalThis.crypto : undefined;
+  if (webCrypto && typeof webCrypto.randomUUID === 'function') {
+    return webCrypto.randomUUID();
   }
-  return `msg-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  if (webCrypto && typeof webCrypto.getRandomValues === 'function') {
+    const bytes = new Uint8Array(16);
+    webCrypto.getRandomValues(bytes);
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  }
+  clientMessageSeq += 1;
+  return `msg-${Date.now()}-${clientMessageSeq}`;
 }
 
 function broadcastUnreadCount(unreadCount) {
