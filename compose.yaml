@@ -422,7 +422,7 @@ services:
     restart: unless-stopped
 
   nginx-exporter:
-    image: nginx/nginx-prometheus-exporter:1.5.0
+    image: nginx/nginx-prometheus-exporter:1.5.3
     container_name: toothcare-nginx-exporter
     profiles:
       - monitoring
